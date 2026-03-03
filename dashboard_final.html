@@ -1,0 +1,1250 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Monarchies Françaises — Tableau de bord</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;900&family=Crimson+Pro:ital,wght@0,300;0,400;0,600;1,300;1,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --gold: #c9a84c;
+    --gold-light: #e8c96a;
+    --gold-dark: #8a6a1e;
+    --cream: #f5efe0;
+    --parchment: #ede0c4;
+    --ink: #1a1208;
+    --ink-soft: #3d2f1a;
+    --red-royal: #8b1a1a;
+    --blue-royal: #1a2e5a;
+    --bg: #0f0c06;
+    --panel: #1a1408;
+    --panel-border: #3d2f1a;
+    --mero: #7c4a1e;
+    --caro: #2a4a6e;
+    --cape: #1e5a2a;
+    --valo: #6e2a1e;
+    --bourb: #1e3a6e;
+    --orle: #4a1e6e;
+    --bona: #4a2a1e;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--cream);
+    font-family: 'Crimson Pro', serif;
+    font-size: 16px;
+    line-height: 1.6;
+    overflow-x: hidden;
+  }
+
+  /* ─── HEADER ─── */
+  header {
+    text-align: center;
+    padding: 60px 20px 40px;
+    position: relative;
+    background: linear-gradient(180deg, #0f0c06 0%, #1a1408 100%);
+    border-bottom: 1px solid var(--gold-dark);
+  }
+  header::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: radial-gradient(ellipse at 50% 0%, rgba(201,168,76,0.12) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .crown-icon {
+    font-size: 3rem;
+    margin-bottom: 12px;
+    display: block;
+    filter: drop-shadow(0 0 20px rgba(201,168,76,0.5));
+  }
+  h1 {
+    font-family: 'Cinzel', serif;
+    font-size: clamp(1.8rem, 4vw, 3.2rem);
+    font-weight: 900;
+    color: var(--gold);
+    letter-spacing: 0.1em;
+    text-shadow: 0 0 40px rgba(201,168,76,0.3);
+    line-height: 1.2;
+  }
+  .subtitle {
+    font-family: 'Crimson Pro', serif;
+    font-style: italic;
+    color: var(--gold-dark);
+    font-size: 1.1rem;
+    margin-top: 8px;
+    letter-spacing: 0.05em;
+  }
+  .date-range {
+    display: inline-block;
+    margin-top: 16px;
+    padding: 6px 20px;
+    border: 1px solid var(--gold-dark);
+    border-radius: 2px;
+    font-family: 'Cinzel', serif;
+    font-size: 0.85rem;
+    color: var(--gold);
+    letter-spacing: 0.15em;
+  }
+
+  /* ─── NAV ─── */
+  nav {
+    display: flex;
+    justify-content: center;
+    gap: 4px;
+    padding: 16px 20px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--panel-border);
+    flex-wrap: wrap;
+  }
+  .nav-btn {
+    font-family: 'Cinzel', serif;
+    font-size: 0.75rem;
+    letter-spacing: 0.12em;
+    padding: 8px 18px;
+    border: 1px solid var(--panel-border);
+    background: transparent;
+    color: var(--gold-dark);
+    cursor: pointer;
+    transition: all 0.2s;
+    text-transform: uppercase;
+  }
+  .nav-btn:hover, .nav-btn.active {
+    border-color: var(--gold);
+    color: var(--gold);
+    background: rgba(201,168,76,0.08);
+  }
+
+  /* ─── KPI BAR ─── */
+  .kpi-bar {
+    display: flex;
+    justify-content: center;
+    gap: 0;
+    padding: 0 20px;
+    max-width: 900px;
+    margin: 30px auto;
+    border: 1px solid var(--panel-border);
+  }
+  .kpi {
+    flex: 1;
+    text-align: center;
+    padding: 20px 10px;
+    border-right: 1px solid var(--panel-border);
+    position: relative;
+  }
+  .kpi:last-child { border-right: none; }
+  .kpi-val {
+    font-family: 'Cinzel', serif;
+    font-size: 2rem;
+    font-weight: 900;
+    color: var(--gold);
+    display: block;
+    line-height: 1;
+  }
+  .kpi-label {
+    font-size: 0.8rem;
+    color: var(--gold-dark);
+    letter-spacing: 0.1em;
+    font-family: 'Cinzel', serif;
+    text-transform: uppercase;
+    margin-top: 6px;
+    display: block;
+  }
+
+  /* ─── SECTIONS ─── */
+  .section {
+    display: none;
+    padding: 30px 20px 60px;
+    max-width: 1300px;
+    margin: 0 auto;
+    animation: fadeIn 0.3s ease;
+  }
+  .section.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+  .section-title {
+    font-family: 'Cinzel', serif;
+    font-size: 1.2rem;
+    color: var(--gold);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    margin-bottom: 24px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--gold-dark);
+  }
+
+  /* ─── TIMELINE ─── */
+  #timeline-svg {
+    width: 100%;
+    overflow-x: auto;
+  }
+  .timeline-container {
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 2px;
+    padding: 20px;
+    overflow-x: auto;
+  }
+
+  /* ─── CHART GRID ─── */
+  .chart-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    margin-bottom: 20px;
+  }
+  @media (max-width: 768px) { .chart-grid { grid-template-columns: 1fr; } }
+  .chart-box {
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    padding: 20px;
+  }
+  .chart-box h3 {
+    font-family: 'Cinzel', serif;
+    font-size: 0.85rem;
+    color: var(--gold-dark);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+
+  /* ─── FICHES ROIS ─── */
+  .kings-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 16px;
+  }
+  .king-card {
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    padding: 20px;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+  .king-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: var(--dynasty-color, var(--gold-dark));
+  }
+  .king-card:hover {
+    border-color: var(--gold);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 30px rgba(0,0,0,0.5);
+  }
+  .king-card .king-name {
+    font-family: 'Cinzel', serif;
+    font-size: 1rem;
+    color: var(--gold);
+    margin-bottom: 6px;
+  }
+  .king-card .king-dynasty {
+    font-size: 0.8rem;
+    color: var(--gold-dark);
+    letter-spacing: 0.08em;
+    font-family: 'Cinzel', serif;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+  .king-card .king-dates {
+    font-size: 0.9rem;
+    color: var(--cream);
+    opacity: 0.7;
+  }
+  .king-card .king-reign {
+    display: inline-block;
+    margin-top: 10px;
+    padding: 3px 10px;
+    background: rgba(201,168,76,0.1);
+    border: 1px solid var(--gold-dark);
+    font-family: 'Cinzel', serif;
+    font-size: 0.75rem;
+    color: var(--gold);
+  }
+
+  /* ─── MODAL ─── */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.85);
+    z-index: 1000;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--panel);
+    border: 1px solid var(--gold-dark);
+    max-width: 700px;
+    width: 100%;
+    max-height: 90vh;
+    overflow-y: auto;
+    position: relative;
+    box-shadow: 0 20px 80px rgba(0,0,0,0.8);
+  }
+  .modal-header {
+    padding: 30px 30px 20px;
+    border-bottom: 1px solid var(--panel-border);
+    position: sticky;
+    top: 0;
+    background: var(--panel);
+    z-index: 10;
+  }
+  .modal-close {
+    position: absolute;
+    top: 20px; right: 20px;
+    background: none;
+    border: 1px solid var(--panel-border);
+    color: var(--gold-dark);
+    width: 32px; height: 32px;
+    cursor: pointer;
+    font-size: 1rem;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.2s;
+  }
+  .modal-close:hover { border-color: var(--gold); color: var(--gold); }
+  .modal-body { padding: 24px 30px 30px; }
+  .modal-name {
+    font-family: 'Cinzel', serif;
+    font-size: 1.6rem;
+    color: var(--gold);
+    margin-bottom: 6px;
+  }
+  .modal-dynasty {
+    font-family: 'Cinzel', serif;
+    font-size: 0.85rem;
+    color: var(--gold-dark);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+  .modal-summary {
+    font-size: 0.95rem;
+    color: var(--cream);
+    opacity: 0.85;
+    line-height: 1.7;
+    margin-bottom: 20px;
+    font-style: italic;
+  }
+  .modal-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+  .modal-fact {
+    background: rgba(201,168,76,0.05);
+    border: 1px solid var(--panel-border);
+    padding: 12px 14px;
+  }
+  .modal-fact-label {
+    font-family: 'Cinzel', serif;
+    font-size: 0.7rem;
+    color: var(--gold-dark);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin-bottom: 5px;
+  }
+  .modal-fact-val {
+    font-size: 0.95rem;
+    color: var(--cream);
+  }
+  .modal-family {
+    margin-top: 16px;
+  }
+  .family-section {
+    margin-bottom: 14px;
+  }
+  .family-label {
+    font-family: 'Cinzel', serif;
+    font-size: 0.75rem;
+    color: var(--gold-dark);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .family-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--panel-border);
+  }
+  .family-persons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .person-tag {
+    padding: 4px 12px;
+    border: 1px solid var(--panel-border);
+    font-size: 0.85rem;
+    color: var(--cream);
+    opacity: 0.8;
+    background: rgba(255,255,255,0.03);
+  }
+
+  /* ─── SEARCH ─── */
+  .search-bar {
+    margin-bottom: 20px;
+    position: relative;
+  }
+  .search-bar input {
+    width: 100%;
+    max-width: 400px;
+    padding: 10px 16px;
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    color: var(--cream);
+    font-family: 'Crimson Pro', serif;
+    font-size: 1rem;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .search-bar input:focus { border-color: var(--gold); }
+  .search-bar input::placeholder { color: var(--gold-dark); opacity: 0.6; }
+
+  /* ─── FILTER PILLS ─── */
+  .filter-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 24px;
+  }
+  .pill {
+    padding: 5px 14px;
+    border: 1px solid var(--panel-border);
+    background: transparent;
+    color: var(--gold-dark);
+    font-family: 'Cinzel', serif;
+    font-size: 0.7rem;
+    letter-spacing: 0.1em;
+    cursor: pointer;
+    text-transform: uppercase;
+    transition: all 0.2s;
+  }
+  .pill:hover, .pill.active {
+    border-color: var(--gold);
+    color: var(--gold);
+    background: rgba(201,168,76,0.1);
+  }
+
+  /* ─── ARBRES ─── */
+  .tree-container {
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    padding: 20px;
+    overflow-x: auto;
+  }
+
+  /* ─── SCROLLBAR ─── */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--gold-dark); border-radius: 0; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--gold); }
+
+  /* ─── TOOLTIP ─── */
+  .tooltip {
+    position: fixed;
+    background: var(--panel);
+    border: 1px solid var(--gold);
+    padding: 10px 14px;
+    font-size: 0.85rem;
+    color: var(--cream);
+    pointer-events: none;
+    z-index: 999;
+    max-width: 220px;
+    display: none;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.6);
+  }
+  .tooltip .t-name {
+    font-family: 'Cinzel', serif;
+    font-size: 0.9rem;
+    color: var(--gold);
+    margin-bottom: 4px;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.8rem;
+    color: var(--cream);
+    opacity: 0.8;
+  }
+  .legend-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 0;
+    flex-shrink: 0;
+  }
+
+  .stat-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+  }
+  .stat-table th {
+    font-family: 'Cinzel', serif;
+    font-size: 0.7rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--gold-dark);
+    padding: 10px 14px;
+    text-align: left;
+    border-bottom: 1px solid var(--panel-border);
+  }
+  .stat-table td {
+    padding: 10px 14px;
+    border-bottom: 1px solid rgba(61,47,26,0.4);
+    color: var(--cream);
+    opacity: 0.85;
+  }
+  .stat-table tr:hover td { background: rgba(201,168,76,0.05); }
+  .rank-num {
+    font-family: 'Cinzel', serif;
+    color: var(--gold);
+    font-size: 0.8rem;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <span class="crown-icon">♛</span>
+  <h1>MONARCHIES FRANÇAISES</h1>
+  <div class="subtitle">De Clovis à Napoléon III — 481 à 1870</div>
+  <div class="date-range">1389 ANS DE ROYAUTÉ</div>
+</header>
+
+<nav id="main-nav">
+  <button class="nav-btn active" onclick="showSection('overview')">Vue d'ensemble</button>
+  <button class="nav-btn" onclick="showSection('timeline')">Chronologie</button>
+  <button class="nav-btn" onclick="showSection('dynasties')">Dynasties</button>
+  <button class="nav-btn" onclick="showSection('stats')">Statistiques</button>
+  <button class="nav-btn" onclick="showSection('fiches')">Fiches Rois</button>
+</nav>
+
+<!-- KPI BAR -->
+<div class="kpi-bar" id="kpi-bar"></div>
+
+<!-- SECTIONS -->
+<div id="overview" class="section active">
+  <div class="section-title">▸ Aperçu général</div>
+  <div class="chart-grid">
+    <div class="chart-box">
+      <h3>⚜ Durée de règne par roi</h3>
+      <svg id="bar-reign"></svg>
+    </div>
+    <div class="chart-box">
+      <h3>⚜ Répartition par dynastie</h3>
+      <svg id="pie-dynasty"></svg>
+    </div>
+  </div>
+  <div class="chart-grid">
+    <div class="chart-box">
+      <h3>⚜ Âge au début du règne</h3>
+      <svg id="bar-age"></svg>
+    </div>
+    <div class="chart-box">
+      <h3>⚜ Nombre d'épouses / d'enfants</h3>
+      <svg id="scatter-family"></svg>
+    </div>
+  </div>
+</div>
+
+<div id="timeline" class="section">
+  <div class="section-title">▸ Chronologie des règnes (481–1870)</div>
+  <div class="timeline-container">
+    <svg id="timeline-svg"></svg>
+  </div>
+</div>
+
+<div id="dynasties" class="section">
+  <div class="section-title">▸ Analyse par dynastie</div>
+  <div class="chart-grid">
+    <div class="chart-box">
+      <h3>⚜ Durée totale de chaque dynastie</h3>
+      <svg id="bar-dynasty-dur"></svg>
+    </div>
+    <div class="chart-box">
+      <h3>⚜ Durée moyenne de règne par dynastie</h3>
+      <svg id="bar-dynasty-avg"></svg>
+    </div>
+  </div>
+  <div class="chart-box" style="margin-bottom:20px">
+    <h3>⚜ Succession chronologique des dynasties</h3>
+    <svg id="dynasty-timeline"></svg>
+  </div>
+</div>
+
+<div id="stats" class="section">
+  <div class="section-title">▸ Palmarès & statistiques</div>
+  <div class="chart-grid">
+    <div class="chart-box">
+      <h3>⚜ Top 10 — Plus longs règnes</h3>
+      <table class="stat-table" id="table-long"></table>
+    </div>
+    <div class="chart-box">
+      <h3>⚜ Top 10 — Plus courts règnes</h3>
+      <table class="stat-table" id="table-short"></table>
+    </div>
+  </div>
+  <div class="chart-grid">
+    <div class="chart-box">
+      <h3>⚜ Rois avec le plus d'enfants</h3>
+      <table class="stat-table" id="table-children"></table>
+    </div>
+    <div class="chart-box">
+      <h3>⚜ Rois avec le plus de mariages</h3>
+      <table class="stat-table" id="table-spouses"></table>
+    </div>
+  </div>
+</div>
+
+<div id="fiches" class="section">
+  <div class="section-title">▸ Fiches individuelles</div>
+  <div class="search-bar">
+    <input type="text" id="search-input" placeholder="Rechercher un roi..." oninput="filterKings()">
+  </div>
+  <div class="filter-pills" id="dynasty-pills"></div>
+  <div class="kings-grid" id="kings-grid"></div>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modal-overlay" onclick="closeModal(event)">
+  <div class="modal" id="modal-content">
+    <div class="modal-header">
+      <div class="modal-name" id="m-name"></div>
+      <div class="modal-dynasty" id="m-dynasty"></div>
+      <button class="modal-close" onclick="closeModalDirect()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-summary" id="m-summary"></div>
+      <div class="modal-grid" id="m-grid"></div>
+      <div class="modal-family" id="m-family"></div>
+    </div>
+  </div>
+</div>
+
+<!-- TOOLTIP -->
+<div class="tooltip" id="tooltip">
+  <div class="t-name" id="t-name"></div>
+  <div id="t-info"></div>
+</div>
+
+<script>
+// ─── DATA ─────────────────────────────────────────────────────────────────
+const KINGS_DATA = [{"name": "Clovis Ier", "dynasty": "Mérovingiens", "birth_year": 466, "death_year": 511, "reign_start": 481, "reign_end": 511, "reign_duration": 30, "father": [{"name": "Childéric Ier"}], "mother": [{"name": "Basine de Thuringe"}], "spouses": [{"name": "Clotilde de Bourgogne"}], "children": [{"name": "Thierry Ier"}, {"name": "Clodomir"}, {"name": "Childebert Ier"}, {"name": "Clotaire Ier"}], "predecessor": [], "successor": [{"name": "Thierry Ier"}], "coronation": "Reims, 496", "burial": "Abbaye Saint-Denis", "summary": "Fondateur du royaume des Francs, premier roi mérovingien à unifier la Gaule. Son baptême en 496 à Reims marque le début de l'alliance entre royauté française et Église catholique.", "url": "https://fr.wikipedia.org/wiki/Clovis_Ier", "birth_text": "466, Tournai", "death_text": "511, Paris"}, {"name": "Dagobert Ier", "dynasty": "Mérovingiens", "birth_year": 608, "death_year": 639, "reign_start": 629, "reign_end": 639, "reign_duration": 10, "father": [{"name": "Clotaire II"}], "mother": [{"name": "Bertrude"}], "spouses": [{"name": "Gomatrude"}, {"name": "Nantéchilde"}], "children": [{"name": "Sigebert III"}, {"name": "Clovis II"}], "predecessor": [{"name": "Clotaire II"}], "successor": [{"name": "Clovis II"}], "coronation": "Paris", "burial": "Basilique Saint-Denis", "summary": "Dernier grand roi mérovingien. Il réunit tous les royaumes francs, favorise le commerce et les arts, et fait de Paris sa capitale.", "url": "https://fr.wikipedia.org/wiki/Dagobert_Ier", "birth_text": "608", "death_text": "639"}, {"name": "Childéric III", "dynasty": "Mérovingiens", "birth_year": 717, "death_year": 754, "reign_start": 743, "reign_end": 751, "reign_duration": 8, "father": [{"name": "Chilpéric II"}], "mother": [], "spouses": [{"name": "Clotilde"}], "children": [{"name": "Thierry"}], "predecessor": [{"name": "Thierry IV"}], "successor": [{"name": "Pépin le Bref"}], "coronation": "Soissons, 743", "burial": "Abbaye Saint-Bertin", "summary": "Dernier roi mérovingien. Renversé par Pépin le Bref avec l'accord du pape, il est envoyé dans un monastère en 751, mettant fin à la lignée mérovingienne.", "url": "https://fr.wikipedia.org/wiki/Child%C3%A9ric_III", "birth_text": "717", "death_text": "754"}, {"name": "Pépin le Bref", "dynasty": "Carolingiens", "birth_year": 714, "death_year": 768, "reign_start": 751, "reign_end": 768, "reign_duration": 17, "father": [{"name": "Charles Martel"}], "mother": [{"name": "Rothrude"}], "spouses": [{"name": "Bertrade de Laon"}], "children": [{"name": "Charlemagne"}, {"name": "Carloman Ier"}], "predecessor": [{"name": "Childéric III"}], "successor": [{"name": "Charlemagne"}], "coronation": "Soissons, 751", "burial": "Basilique Saint-Denis", "summary": "Premier roi carolingien. Sacré par le pape Étienne II en 754, il instaure l'alliance entre la papauté et la royauté franque. Père de Charlemagne.", "url": "https://fr.wikipedia.org/wiki/P%C3%A9pin_le_Bref", "birth_text": "714, Jupille", "death_text": "768, Saint-Denis"}, {"name": "Charlemagne", "dynasty": "Carolingiens", "birth_year": 742, "death_year": 814, "reign_start": 768, "reign_end": 814, "reign_duration": 46, "father": [{"name": "Pépin le Bref"}], "mother": [{"name": "Bertrade de Laon"}], "spouses": [{"name": "Hildegarde"}, {"name": "Fastrade"}, {"name": "Luitgarde"}], "children": [{"name": "Louis le Pieux"}, {"name": "Pépin d'Italie"}, {"name": "Charles le Jeune"}, {"name": "Rothrude"}], "predecessor": [{"name": "Pépin le Bref"}], "successor": [{"name": "Louis le Pieux"}], "coronation": "Rome, 25 décembre 800", "burial": "Cathédrale d'Aix-la-Chapelle", "summary": "Couronné Empereur d'Occident en 800, il unifie une grande partie de l'Europe et engage la renaissance carolingienne. L'un des plus grands souverains de l'histoire.", "url": "https://fr.wikipedia.org/wiki/Charlemagne", "birth_text": "742, Aix-la-Chapelle", "death_text": "814, Aix-la-Chapelle"}, {"name": "Louis le Pieux", "dynasty": "Carolingiens", "birth_year": 778, "death_year": 840, "reign_start": 814, "reign_end": 840, "reign_duration": 26, "father": [{"name": "Charlemagne"}], "mother": [{"name": "Hildegarde"}], "spouses": [{"name": "Ermengarde d'Hesbaye"}, {"name": "Judith de Bavière"}], "children": [{"name": "Lothaire Ier"}, {"name": "Pépin d'Aquitaine"}, {"name": "Louis le Germanique"}, {"name": "Charles le Chauve"}], "predecessor": [{"name": "Charlemagne"}], "successor": [{"name": "Charles le Chauve"}], "coronation": "Reims, 816", "burial": "Abbaye Saint-Arnoul de Metz", "summary": "Successeur de Charlemagne, son règne est troublé par les guerres civiles entre ses fils, aboutissant au traité de Verdun (843) qui divise l'empire carolingien.", "url": "https://fr.wikipedia.org/wiki/Louis_le_Pieux", "birth_text": "778, Chasseneuil", "death_text": "840"}, {"name": "Charles le Chauve", "dynasty": "Carolingiens", "birth_year": 823, "death_year": 877, "reign_start": 843, "reign_end": 877, "reign_duration": 34, "father": [{"name": "Louis le Pieux"}], "mother": [{"name": "Judith de Bavière"}], "spouses": [{"name": "Ermentrude d'Orléans"}, {"name": "Richilde de Provence"}], "children": [{"name": "Louis II le Bègue"}, {"name": "Judith"}, {"name": "Carloman"}], "predecessor": [{"name": "Louis le Pieux"}], "successor": [{"name": "Louis II le Bègue"}], "coronation": "Orléans, 848", "burial": "Abbaye Saint-Denis", "summary": "Premier roi de France occidentale après le traité de Verdun (843). Il affronte les invasions normandes et devient Empereur d'Occident en 875.", "url": "https://fr.wikipedia.org/wiki/Charles_le_Chauve", "birth_text": "823, Francfort", "death_text": "877"}, {"name": "Hugues Capet", "dynasty": "Capétiens", "birth_year": 941, "death_year": 996, "reign_start": 987, "reign_end": 996, "reign_duration": 9, "father": [{"name": "Hugues le Grand"}], "mother": [{"name": "Hedwige de Saxe"}], "spouses": [{"name": "Adélaïde d'Aquitaine"}], "children": [{"name": "Robert II le Pieux"}, {"name": "Hedwige"}], "predecessor": [{"name": "Louis V"}], "successor": [{"name": "Robert II le Pieux"}], "coronation": "Noyon, 3 juillet 987", "burial": "Abbaye Saint-Denis", "summary": "Fondateur de la dynastie capétienne qui régnera 800 ans. Élu roi après la mort du dernier carolingien, il impose la succession héréditaire.", "url": "https://fr.wikipedia.org/wiki/Hugues_Capet", "birth_text": "941", "death_text": "996, Paris"}, {"name": "Robert II le Pieux", "dynasty": "Capétiens", "birth_year": 972, "death_year": 1031, "reign_start": 996, "reign_end": 1031, "reign_duration": 35, "father": [{"name": "Hugues Capet"}], "mother": [{"name": "Adélaïde d'Aquitaine"}], "spouses": [{"name": "Rozala d'Italie"}, {"name": "Berthe de Bourgogne"}, {"name": "Constance d'Arles"}], "children": [{"name": "Hugues"}, {"name": "Henri Ier"}, {"name": "Robert"}], "predecessor": [{"name": "Hugues Capet"}], "successor": [{"name": "Henri Ier"}], "coronation": "Orléans, 987", "burial": "Abbaye Saint-Denis", "summary": "Connu pour sa piété et ses fondations monastiques. Il agrandit le domaine royal et annexe le duché de Bourgogne.", "url": "https://fr.wikipedia.org/wiki/Robert_II_le_Pieux", "birth_text": "972, Orléans", "death_text": "1031, Melun"}, {"name": "Henri Ier", "dynasty": "Capétiens", "birth_year": 1008, "death_year": 1060, "reign_start": 1031, "reign_end": 1060, "reign_duration": 29, "father": [{"name": "Robert II le Pieux"}], "mother": [{"name": "Constance d'Arles"}], "spouses": [{"name": "Mathilde de Frise"}, {"name": "Anne de Kiev"}], "children": [{"name": "Philippe Ier"}, {"name": "Robert"}, {"name": "Hugues"}], "predecessor": [{"name": "Robert II le Pieux"}], "successor": [{"name": "Philippe Ier"}], "coronation": "Reims, 1027", "burial": "Abbaye Saint-Denis", "summary": "Mène des guerres contre Guillaume de Normandie. Son mariage avec Anne de Kiev est l'un des premiers liens entre la France et la Russie médiévale.", "url": "https://fr.wikipedia.org/wiki/Henri_Ier_(roi_de_France)", "birth_text": "1008", "death_text": "1060"}, {"name": "Philippe Ier", "dynasty": "Capétiens", "birth_year": 1052, "death_year": 1108, "reign_start": 1060, "reign_end": 1108, "reign_duration": 48, "father": [{"name": "Henri Ier"}], "mother": [{"name": "Anne de Kiev"}], "spouses": [{"name": "Berthe de Hollande"}, {"name": "Bertrade de Montfort"}], "children": [{"name": "Louis VI le Gros"}, {"name": "Constance de France"}], "predecessor": [{"name": "Henri Ier"}], "successor": [{"name": "Louis VI le Gros"}], "coronation": "Reims, 23 mai 1059", "burial": "Abbaye Saint-Benoît-sur-Loire", "summary": "Long règne de 48 ans. Excommunié pour son remariage, il n'a pas participé à la première Croisade. Son règne voit l'extension progressive du domaine royal.", "url": "https://fr.wikipedia.org/wiki/Philippe_Ier_(roi_de_France)", "birth_text": "1052", "death_text": "1108, Melun"}, {"name": "Louis VI le Gros", "dynasty": "Capétiens", "birth_year": 1081, "death_year": 1137, "reign_start": 1108, "reign_end": 1137, "reign_duration": 29, "father": [{"name": "Philippe Ier"}], "mother": [{"name": "Berthe de Hollande"}], "spouses": [{"name": "Lucienne de Rochefort"}, {"name": "Adélaïde de Savoie"}], "children": [{"name": "Louis VII le Jeune"}, {"name": "Philippe"}, {"name": "Henri"}], "predecessor": [{"name": "Philippe Ier"}], "successor": [{"name": "Louis VII le Jeune"}], "coronation": "Orléans, 1108", "burial": "Abbaye Saint-Denis", "summary": "Renforce le pouvoir royal face aux seigneurs turbulents. Avec l'abbé Suger, il jette les bases de la future puissance capétienne.", "url": "https://fr.wikipedia.org/wiki/Louis_VI_le_Gros", "birth_text": "1081", "death_text": "1137, Paris"}, {"name": "Louis VII le Jeune", "dynasty": "Capétiens", "birth_year": 1120, "death_year": 1180, "reign_start": 1137, "reign_end": 1180, "reign_duration": 43, "father": [{"name": "Louis VI le Gros"}], "mother": [{"name": "Adélaïde de Savoie"}], "spouses": [{"name": "Aliénor d'Aquitaine"}, {"name": "Constance de Castille"}, {"name": "Adèle de Champagne"}], "children": [{"name": "Marie de France"}, {"name": "Alix de France"}, {"name": "Philippe II Auguste"}], "predecessor": [{"name": "Louis VI le Gros"}], "successor": [{"name": "Philippe II Auguste"}], "coronation": "Reims, 1131", "burial": "Abbaye de Barbeau", "summary": "Participe à la 2ème Croisade (1147-1149). Son divorce avec Aliénor d'Aquitaine (qui épouse Henri II d'Angleterre) est un désastre territorial pour la France.", "url": "https://fr.wikipedia.org/wiki/Louis_VII_le_Jeune", "birth_text": "1120", "death_text": "1180, Paris"}, {"name": "Philippe II Auguste", "dynasty": "Capétiens", "birth_year": 1165, "death_year": 1223, "reign_start": 1180, "reign_end": 1223, "reign_duration": 43, "father": [{"name": "Louis VII le Jeune"}], "mother": [{"name": "Adèle de Champagne"}], "spouses": [{"name": "Isabelle de Hainaut"}, {"name": "Ingeburge de Danemark"}, {"name": "Agnès de Méranie"}], "children": [{"name": "Louis VIII le Lion"}, {"name": "Philippe Hurepel"}, {"name": "Marie"}], "predecessor": [{"name": "Louis VII le Jeune"}], "successor": [{"name": "Louis VIII le Lion"}], "coronation": "Reims, 1179", "burial": "Basilique Saint-Denis", "summary": "Triple le domaine royal en reconquérant les terres anglaises (Normandie, Anjou). Vainqueur de Bouvines (1214), l'un des plus grands rois de France.", "url": "https://fr.wikipedia.org/wiki/Philippe_II_Auguste", "birth_text": "1165, Gonesse", "death_text": "1223, Mantes-la-Jolie"}, {"name": "Louis VIII le Lion", "dynasty": "Capétiens", "birth_year": 1187, "death_year": 1226, "reign_start": 1223, "reign_end": 1226, "reign_duration": 3, "father": [{"name": "Philippe II Auguste"}], "mother": [{"name": "Isabelle de Hainaut"}], "spouses": [{"name": "Blanche de Castille"}], "children": [{"name": "Louis IX (Saint Louis)"}, {"name": "Robert d'Artois"}, {"name": "Alphonse de Poitiers"}, {"name": "Charles d'Anjou"}], "predecessor": [{"name": "Philippe II Auguste"}], "successor": [{"name": "Louis IX"}], "coronation": "Reims, 1223", "burial": "Basilique Saint-Denis", "summary": "Règne court mais actif : conquête du Languedoc et de la Saintonge. Il meurt de dysenterie lors d'une campagne militaire à 39 ans.", "url": "https://fr.wikipedia.org/wiki/Louis_VIII_le_Lion", "birth_text": "1187, Paris", "death_text": "1226"}, {"name": "Louis IX", "dynasty": "Capétiens", "birth_year": 1214, "death_year": 1270, "reign_start": 1226, "reign_end": 1270, "reign_duration": 44, "father": [{"name": "Louis VIII le Lion"}], "mother": [{"name": "Blanche de Castille"}], "spouses": [{"name": "Marguerite de Provence"}], "children": [{"name": "Louis"}, {"name": "Philippe III le Hardi"}, {"name": "Jean Tristan"}, {"name": "Pierre d'Alençon"}, {"name": "Blanche"}, {"name": "Isabelle de France"}], "predecessor": [{"name": "Louis VIII le Lion"}], "successor": [{"name": "Philippe III le Hardi"}], "coronation": "Reims, 29 novembre 1226", "burial": "Basilique Saint-Denis", "summary": "Saint Louis, canonisé en 1297. Deux croisades, la Sainte-Chapelle à Paris, une justice exemplaire. Son règne est le sommet de la puissance capétienne.", "url": "https://fr.wikipedia.org/wiki/Louis_IX", "birth_text": "1214, Poissy", "death_text": "1270, Tunis"}, {"name": "Philippe III le Hardi", "dynasty": "Capétiens", "birth_year": 1245, "death_year": 1285, "reign_start": 1270, "reign_end": 1285, "reign_duration": 15, "father": [{"name": "Louis IX"}], "mother": [{"name": "Marguerite de Provence"}], "spouses": [{"name": "Isabelle d'Aragon"}, {"name": "Marie de Brabant"}], "children": [{"name": "Philippe IV le Bel"}, {"name": "Charles de Valois"}, {"name": "Louis"}], "predecessor": [{"name": "Louis IX"}], "successor": [{"name": "Philippe IV le Bel"}], "coronation": "Reims, 1271", "burial": "Basilique Saint-Denis", "summary": "Règne sous l'influence de son oncle Charles d'Anjou et de Pierre de La Broce. Il augmente le domaine royal notamment par l'acquisition du Poitou.", "url": "https://fr.wikipedia.org/wiki/Philippe_III_le_Hardi", "birth_text": "1245", "death_text": "1285"}, {"name": "Philippe IV le Bel", "dynasty": "Capétiens", "birth_year": 1268, "death_year": 1314, "reign_start": 1285, "reign_end": 1314, "reign_duration": 29, "father": [{"name": "Philippe III le Hardi"}], "mother": [{"name": "Isabelle d'Aragon"}], "spouses": [{"name": "Jeanne Ire de Navarre"}], "children": [{"name": "Louis X le Hutin"}, {"name": "Philippe V le Long"}, {"name": "Charles IV le Bel"}, {"name": "Isabelle de France"}], "predecessor": [{"name": "Philippe III le Hardi"}], "successor": [{"name": "Louis X le Hutin"}], "coronation": "Reims, 1286", "burial": "Basilique Saint-Denis", "summary": "Roi autoritaire. Détruit l'ordre du Temple, entre en conflit avec le pape Boniface VIII et transfère la papauté à Avignon. Passe d'un État féodal à une monarchie administrative.", "url": "https://fr.wikipedia.org/wiki/Philippe_IV_le_Bel", "birth_text": "1268, Fontainebleau", "death_text": "1314, Fontainebleau"}, {"name": "Louis X le Hutin", "dynasty": "Capétiens", "birth_year": 1289, "death_year": 1316, "reign_start": 1314, "reign_end": 1316, "reign_duration": 2, "father": [{"name": "Philippe IV le Bel"}], "mother": [{"name": "Jeanne Ire de Navarre"}], "spouses": [{"name": "Marguerite de Bourgogne"}, {"name": "Clémence de Hongrie"}], "children": [{"name": "Jeanne de Navarre"}, {"name": "Jean Ier (posthume)"}], "predecessor": [{"name": "Philippe IV le Bel"}], "successor": [{"name": "Jean Ier le Posthume"}], "coronation": "Reims, 1315", "burial": "Basilique Saint-Denis", "summary": "Règne très bref (2 ans). Son surnom le Hutin (querelleur) illustre son tempérament. Il accorde des chartes de franchise aux serfs et meurt à 26 ans de manière suspecte.", "url": "https://fr.wikipedia.org/wiki/Louis_X_le_Hutin", "birth_text": "1289", "death_text": "1316"}, {"name": "Jean Ier le Posthume", "dynasty": "Capétiens", "birth_year": 1316, "death_year": 1316, "reign_start": 1316, "reign_end": 1316, "reign_duration": 0, "father": [{"name": "Louis X le Hutin"}], "mother": [{"name": "Clémence de Hongrie"}], "spouses": [], "children": [], "predecessor": [{"name": "Louis X le Hutin"}], "successor": [{"name": "Philippe V le Long"}], "coronation": "Posthume", "burial": "Basilique Saint-Denis", "summary": "Né et mort le 20 novembre 1316 après seulement 5 jours de vie. Seul exemple de roi de France mort nourrisson, il est immédiatement le roi le plus éphémère de l'histoire de France.", "url": "https://fr.wikipedia.org/wiki/Jean_Ier_le_Posthume", "birth_text": "15 novembre 1316", "death_text": "20 novembre 1316 (5 jours)"}, {"name": "Philippe V le Long", "dynasty": "Capétiens", "birth_year": 1293, "death_year": 1322, "reign_start": 1316, "reign_end": 1322, "reign_duration": 6, "father": [{"name": "Philippe IV le Bel"}], "mother": [{"name": "Jeanne Ire de Navarre"}], "spouses": [{"name": "Jeanne de Bourgogne"}], "children": [{"name": "Jeanne"}, {"name": "Marguerite"}, {"name": "Isabelle"}], "predecessor": [{"name": "Jean Ier le Posthume"}], "successor": [{"name": "Charles IV le Bel"}], "coronation": "Reims, 1317", "burial": "Basilique Saint-Denis", "summary": "Régent puis roi, il établit que les femmes ne peuvent régner en France (loi salique). Administrateur efficace, il meurt sans héritier mâle à 29 ans.", "url": "https://fr.wikipedia.org/wiki/Philippe_V_le_Long", "birth_text": "1293", "death_text": "1322"}, {"name": "Charles IV le Bel", "dynasty": "Capétiens", "birth_year": 1294, "death_year": 1328, "reign_start": 1322, "reign_end": 1328, "reign_duration": 6, "father": [{"name": "Philippe IV le Bel"}], "mother": [{"name": "Jeanne Ire de Navarre"}], "spouses": [{"name": "Blanche de Bourgogne"}, {"name": "Marie de Luxembourg"}, {"name": "Jeanne d'Évreux"}], "children": [{"name": "Jeanne"}, {"name": "Marie"}], "predecessor": [{"name": "Philippe V le Long"}], "successor": [{"name": "Philippe VI de Valois"}], "coronation": "Reims, 1322", "burial": "Basilique Saint-Denis", "summary": "Dernier roi capétien direct. Sa mort sans héritier mâle met fin à la lignée directe et ouvre la crise de succession déclenchant la guerre de Cent Ans.", "url": "https://fr.wikipedia.org/wiki/Charles_IV_le_Bel", "birth_text": "1294, Creil", "death_text": "1328, Vincennes"}, {"name": "Philippe VI de Valois", "dynasty": "Valois", "birth_year": 1293, "death_year": 1350, "reign_start": 1328, "reign_end": 1350, "reign_duration": 22, "father": [{"name": "Charles de Valois"}], "mother": [{"name": "Marguerite d'Anjou-Sicile"}], "spouses": [{"name": "Jeanne de Bourgogne"}, {"name": "Blanche de Navarre"}], "children": [{"name": "Jean II le Bon"}, {"name": "Marie"}, {"name": "Louis Ier d'Anjou"}], "predecessor": [{"name": "Charles IV le Bel"}], "successor": [{"name": "Jean II le Bon"}], "coronation": "Reims, 1328", "burial": "Basilique Saint-Denis", "summary": "Premier roi de la maison de Valois. Son règne voit le début de la guerre de Cent Ans (1337) et la terrible peste noire (1347) qui décime un tiers de la population.", "url": "https://fr.wikipedia.org/wiki/Philippe_VI_de_Valois", "birth_text": "1293", "death_text": "1350"}, {"name": "Jean II le Bon", "dynasty": "Valois", "birth_year": 1319, "death_year": 1364, "reign_start": 1350, "reign_end": 1364, "reign_duration": 14, "father": [{"name": "Philippe VI de Valois"}], "mother": [{"name": "Jeanne de Bourgogne"}], "spouses": [{"name": "Bonne de Luxembourg"}, {"name": "Jeanne d'Auvergne"}], "children": [{"name": "Charles V le Sage"}, {"name": "Louis Ier d'Anjou"}, {"name": "Jean de Berry"}, {"name": "Philippe le Hardi"}], "predecessor": [{"name": "Philippe VI de Valois"}], "successor": [{"name": "Charles V le Sage"}], "coronation": "Reims, 1350", "burial": "Basilique Saint-Denis", "summary": "Fait prisonnier à Poitiers (1356) par les Anglais. Libéré contre une rançon, il retourne en captivité à Londres pour honorer sa parole.", "url": "https://fr.wikipedia.org/wiki/Jean_II_le_Bon", "birth_text": "1319, Le Mans", "death_text": "1364, Londres"}, {"name": "Charles V le Sage", "dynasty": "Valois", "birth_year": 1338, "death_year": 1380, "reign_start": 1364, "reign_end": 1380, "reign_duration": 16, "father": [{"name": "Jean II le Bon"}], "mother": [{"name": "Bonne de Luxembourg"}], "spouses": [{"name": "Jeanne de Bourbon"}], "children": [{"name": "Charles VI le Fou"}, {"name": "Louis Ier d'Orléans"}, {"name": "Catherine"}], "predecessor": [{"name": "Jean II le Bon"}], "successor": [{"name": "Charles VI"}], "coronation": "Reims, 1364", "burial": "Basilique Saint-Denis", "summary": "Avec du Guesclin, reconquiert presque tous les territoires perdus. Grand mécène, fonde la première bibliothèque royale française. Redresse la France après les désastres de la guerre de Cent Ans.", "url": "https://fr.wikipedia.org/wiki/Charles_V_le_Sage", "birth_text": "1338, Vincennes", "death_text": "1380, Nogent-sur-Marne"}, {"name": "Charles VI", "dynasty": "Valois", "birth_year": 1368, "death_year": 1422, "reign_start": 1380, "reign_end": 1422, "reign_duration": 42, "father": [{"name": "Charles V le Sage"}], "mother": [{"name": "Jeanne de Bourbon"}], "spouses": [{"name": "Isabeau de Bavière"}], "children": [{"name": "Isabelle de Valois"}, {"name": "Catherine de Valois"}, {"name": "Charles VII"}, {"name": "Louis de Guyenne"}], "predecessor": [{"name": "Charles V le Sage"}], "successor": [{"name": "Charles VII"}], "coronation": "Reims, 1380", "burial": "Basilique Saint-Denis", "summary": "Sombre dans la folie à partir de 1392 (le Fou). Son incapacité provoque des guerres civiles entre Armagnacs et Bourguignons, et la défaite d'Azincourt (1415).", "url": "https://fr.wikipedia.org/wiki/Charles_VI_de_France", "birth_text": "1368, Paris", "death_text": "1422, Paris"}, {"name": "Charles VII", "dynasty": "Valois", "birth_year": 1403, "death_year": 1461, "reign_start": 1422, "reign_end": 1461, "reign_duration": 39, "father": [{"name": "Charles VI"}], "mother": [{"name": "Isabeau de Bavière"}], "spouses": [{"name": "Marie d'Anjou"}], "children": [{"name": "Louis XI"}, {"name": "Yolande de France"}, {"name": "Madeleine de France"}], "predecessor": [{"name": "Charles VI"}], "successor": [{"name": "Louis XI"}], "coronation": "Reims, 17 juillet 1429", "burial": "Basilique Saint-Denis", "summary": "Le Victorieux. Avec Jeanne d'Arc, parvient à être sacré à Reims et chasse les Anglais de France. Réforme l'armée, mettant fin à la guerre de Cent Ans.", "url": "https://fr.wikipedia.org/wiki/Charles_VII_(roi_de_France)", "birth_text": "1403, Paris", "death_text": "1461"}, {"name": "Louis XI", "dynasty": "Valois", "birth_year": 1423, "death_year": 1483, "reign_start": 1461, "reign_end": 1483, "reign_duration": 22, "father": [{"name": "Charles VII"}], "mother": [{"name": "Marie d'Anjou"}], "spouses": [{"name": "Marguerite d'Écosse"}, {"name": "Charlotte de Savoie"}], "children": [{"name": "Charles VIII"}, {"name": "Anne de Beaujeu"}, {"name": "Jeanne de France"}], "predecessor": [{"name": "Charles VII"}], "successor": [{"name": "Charles VIII"}], "coronation": "Reims, 1461", "burial": "Basilique de Cléry", "summary": "L'Universelle Aragne. Par diplomatie et ruse, écrase la Ligue du Bien public, intègre la Bourgogne. Modernise l'État et crée les premières postes royales.", "url": "https://fr.wikipedia.org/wiki/Louis_XI", "birth_text": "1423, Bourges", "death_text": "1483, Plessis-lès-Tours"}, {"name": "Charles VIII", "dynasty": "Valois", "birth_year": 1470, "death_year": 1498, "reign_start": 1483, "reign_end": 1498, "reign_duration": 15, "father": [{"name": "Louis XI"}], "mother": [{"name": "Charlotte de Savoie"}], "spouses": [{"name": "Anne de Bretagne"}], "children": [{"name": "Charles-Orland"}, {"name": "François"}, {"name": "Anne"}], "predecessor": [{"name": "Louis XI"}], "successor": [{"name": "Louis XII"}], "coronation": "Reims, 1484", "burial": "Basilique Saint-Denis", "summary": "Lance les guerres d'Italie en 1494, introduisant la Renaissance italienne en France. Épouse Anne de Bretagne, commençant l'union de la Bretagne à la France. Meurt en se cognant la tête contre un linteau à 27 ans.", "url": "https://fr.wikipedia.org/wiki/Charles_VIII_(roi_de_France)", "birth_text": "1470, Amboise", "death_text": "1498, Amboise"}, {"name": "Louis XII", "dynasty": "Valois", "birth_year": 1462, "death_year": 1515, "reign_start": 1498, "reign_end": 1515, "reign_duration": 17, "father": [{"name": "Charles d'Orléans"}], "mother": [{"name": "Marie de Clèves"}], "spouses": [{"name": "Jeanne de France"}, {"name": "Anne de Bretagne"}, {"name": "Marie d'Angleterre"}], "children": [{"name": "Claude de France"}, {"name": "Renée de France"}], "predecessor": [{"name": "Charles VIII"}], "successor": [{"name": "François Ier"}], "coronation": "Reims, 1498", "burial": "Basilique Saint-Denis", "summary": "Le Père du peuple. Réforme la justice et allège les impôts. Continue les guerres d'Italie. Son dernier mariage avec Marie d'Angleterre (18 ans) épuise sa santé.", "url": "https://fr.wikipedia.org/wiki/Louis_XII", "birth_text": "1462, Blois", "death_text": "1515, Paris"}, {"name": "François Ier", "dynasty": "Valois", "birth_year": 1494, "death_year": 1547, "reign_start": 1515, "reign_end": 1547, "reign_duration": 32, "father": [{"name": "Charles d'Angoulême"}], "mother": [{"name": "Louise de Savoie"}], "spouses": [{"name": "Claude de France"}, {"name": "Éléonore d'Autriche"}], "children": [{"name": "Henri II"}, {"name": "François"}, {"name": "Madeleine de Valois"}, {"name": "Marguerite de Valois"}], "predecessor": [{"name": "Louis XII"}], "successor": [{"name": "Henri II"}], "coronation": "Reims, 25 janvier 1515", "burial": "Basilique Saint-Denis", "summary": "Roi de la Renaissance. Vainqueur à Marignan (1515), mécène des arts, attire Léonard de Vinci. Rivalise avec Charles Quint. Crée le Collège de France et introduit le français comme langue officielle.", "url": "https://fr.wikipedia.org/wiki/Fran%C3%A7ois_Ier_(roi_de_France)", "birth_text": "1494, Cognac", "death_text": "1547, Rambouillet"}, {"name": "Henri II", "dynasty": "Valois", "birth_year": 1519, "death_year": 1559, "reign_start": 1547, "reign_end": 1559, "reign_duration": 12, "father": [{"name": "François Ier"}], "mother": [{"name": "Claude de France"}], "spouses": [{"name": "Catherine de Médicis"}], "children": [{"name": "François II"}, {"name": "Charles IX"}, {"name": "Henri III"}, {"name": "Marguerite de Valois"}, {"name": "Élisabeth de Valois"}], "predecessor": [{"name": "François Ier"}], "successor": [{"name": "François II"}], "coronation": "Reims, 1547", "burial": "Basilique Saint-Denis", "summary": "Récupère Metz, Toul et Verdun. Meurt accidentellement lors d'un tournoi, blessé par une lance. Son décès prématuré plonge la France dans les guerres de Religion.", "url": "https://fr.wikipedia.org/wiki/Henri_II_(roi_de_France)", "birth_text": "1519, Saint-Germain-en-Laye", "death_text": "1559, Paris"}, {"name": "François II", "dynasty": "Valois", "birth_year": 1544, "death_year": 1560, "reign_start": 1559, "reign_end": 1560, "reign_duration": 1, "father": [{"name": "Henri II"}], "mother": [{"name": "Catherine de Médicis"}], "spouses": [{"name": "Marie Stuart (reine d'Écosse)"}], "children": [], "predecessor": [{"name": "Henri II"}], "successor": [{"name": "Charles IX"}], "coronation": "Reims, 1559", "burial": "Basilique Saint-Denis", "summary": "Règne très bref d'un an seulement. Époux de Marie Stuart, reine d'Écosse, il meurt à 16 ans d'une infection à l'oreille. Sa mère Catherine de Médicis devient régente.", "url": "https://fr.wikipedia.org/wiki/Fran%C3%A7ois_II_(roi_de_France)", "birth_text": "1544, Fontainebleau", "death_text": "1560, Orléans"}, {"name": "Charles IX", "dynasty": "Valois", "birth_year": 1550, "death_year": 1574, "reign_start": 1560, "reign_end": 1574, "reign_duration": 14, "father": [{"name": "Henri II"}], "mother": [{"name": "Catherine de Médicis"}], "spouses": [{"name": "Élisabeth d'Autriche"}], "children": [{"name": "Marie-Élisabeth de France"}], "predecessor": [{"name": "François II"}], "successor": [{"name": "Henri III"}], "coronation": "Reims, 1561", "burial": "Basilique Saint-Denis", "summary": "Règne sous la tutelle de Catherine de Médicis. Marqué par les guerres de Religion et la Saint-Barthélemy (24 août 1572), massacre de milliers de protestants.", "url": "https://fr.wikipedia.org/wiki/Charles_IX_(roi_de_France)", "birth_text": "1550, Saint-Germain-en-Laye", "death_text": "1574, Vincennes"}, {"name": "Henri III", "dynasty": "Valois", "birth_year": 1551, "death_year": 1589, "reign_start": 1574, "reign_end": 1589, "reign_duration": 15, "father": [{"name": "Henri II"}], "mother": [{"name": "Catherine de Médicis"}], "spouses": [{"name": "Louise de Lorraine-Vaudémont"}], "children": [], "predecessor": [{"name": "Charles IX"}], "successor": [{"name": "Henri IV"}], "coronation": "Reims, 1575", "burial": "Basilique Saint-Denis", "summary": "Dernier roi des Valois. Assassiné par le moine Jacques Clément (1589). Son règne est déchiré par les guerres de Religion et la Ligue catholique.", "url": "https://fr.wikipedia.org/wiki/Henri_III_(roi_de_France)", "birth_text": "1551, Fontainebleau", "death_text": "1589, Saint-Cloud"}, {"name": "Henri IV", "dynasty": "Bourbons", "birth_year": 1553, "death_year": 1610, "reign_start": 1589, "reign_end": 1610, "reign_duration": 21, "father": [{"name": "Antoine de Bourbon"}], "mother": [{"name": "Jeanne d'Albret"}], "spouses": [{"name": "Marguerite de Valois"}, {"name": "Marie de Médicis"}], "children": [{"name": "Louis XIII"}, {"name": "Élisabeth de France"}, {"name": "Christine de France"}, {"name": "Gaston d'Orléans"}, {"name": "Henriette-Marie de France"}], "predecessor": [{"name": "Henri III"}], "successor": [{"name": "Louis XIII"}], "coronation": "Chartres, 27 février 1594", "burial": "Basilique Saint-Denis", "summary": "Fondateur de la dynastie Bourbon, premier roi protestant converti ('Paris vaut bien une messe'). Met fin aux guerres de Religion avec l'édit de Nantes (1598). Assassiné par Ravaillac.", "url": "https://fr.wikipedia.org/wiki/Henri_IV_(roi_de_France)", "birth_text": "1553, Pau", "death_text": "1610, Paris"}, {"name": "Louis XIII", "dynasty": "Bourbons", "birth_year": 1601, "death_year": 1643, "reign_start": 1610, "reign_end": 1643, "reign_duration": 33, "father": [{"name": "Henri IV"}], "mother": [{"name": "Marie de Médicis"}], "spouses": [{"name": "Anne d'Autriche"}], "children": [{"name": "Louis XIV"}, {"name": "Philippe d'Orléans"}], "predecessor": [{"name": "Henri IV"}], "successor": [{"name": "Louis XIV"}], "coronation": "Reims, 17 octobre 1610", "burial": "Basilique Saint-Denis", "summary": "Règne avec le cardinal de Richelieu qui centralise le pouvoir et affaiblit protestants et grands seigneurs. Pose les bases de l'absolutisme qui s'épanouira sous Louis XIV.", "url": "https://fr.wikipedia.org/wiki/Louis_XIII", "birth_text": "1601, Fontainebleau", "death_text": "1643, Saint-Germain-en-Laye"}, {"name": "Louis XIV", "dynasty": "Bourbons", "birth_year": 1638, "death_year": 1715, "reign_start": 1643, "reign_end": 1715, "reign_duration": 72, "father": [{"name": "Louis XIII"}], "mother": [{"name": "Anne d'Autriche"}], "spouses": [{"name": "Marie-Thérèse d'Autriche"}, {"name": "Françoise d'Aubigné (Mme de Maintenon)"}], "children": [{"name": "Louis de France (Grand Dauphin)"}, {"name": "Philippe Charles"}, {"name": "Louis François"}], "predecessor": [{"name": "Louis XIII"}], "successor": [{"name": "Louis XV"}], "coronation": "Reims, 7 juin 1654", "burial": "Basilique Saint-Denis", "summary": "Le Roi-Soleil. 72 ans de règne, le plus long de France. Incarnation de l'absolutisme monarchique. Construit Versailles, révoque l'édit de Nantes, mène de nombreuses guerres.", "url": "https://fr.wikipedia.org/wiki/Louis_XIV", "birth_text": "1638, Saint-Germain-en-Laye", "death_text": "1715, Versailles"}, {"name": "Louis XV", "dynasty": "Bourbons", "birth_year": 1710, "death_year": 1774, "reign_start": 1715, "reign_end": 1774, "reign_duration": 59, "father": [{"name": "Louis de Bourgogne"}], "mother": [{"name": "Marie-Adélaïde de Savoie"}], "spouses": [{"name": "Marie Leszczyńska"}], "children": [{"name": "Louis de France (Dauphin)"}, {"name": "Adélaïde de France"}, {"name": "Victoire de France"}, {"name": "Sophie de France"}, {"name": "Louise de France"}], "predecessor": [{"name": "Louis XIV"}], "successor": [{"name": "Louis XVI"}], "coronation": "Reims, 25 octobre 1722", "burial": "Basilique Saint-Denis", "summary": "Le Bien-Aimé. 59 ans de règne. Favorites célèbres (Pompadour, du Barry). Perd le Canada et l'Inde face aux Anglais. Période des Lumières et de l'Encyclopédie.", "url": "https://fr.wikipedia.org/wiki/Louis_XV", "birth_text": "1710, Versailles", "death_text": "1774, Versailles"}, {"name": "Louis XVI", "dynasty": "Bourbons", "birth_year": 1754, "death_year": 1793, "reign_start": 1774, "reign_end": 1792, "reign_duration": 18, "father": [{"name": "Louis de France (Dauphin)"}], "mother": [{"name": "Marie-Josèphe de Saxe"}], "spouses": [{"name": "Marie-Antoinette d'Autriche"}], "children": [{"name": "Marie-Thérèse Charlotte"}, {"name": "Louis-Joseph (Dauphin)"}, {"name": "Louis XVII"}, {"name": "Sophie-Hélène"}], "predecessor": [{"name": "Louis XV"}], "successor": [{"name": "Napoléon Ier"}], "coronation": "Reims, 11 juin 1775", "burial": "Basilique Saint-Denis", "summary": "Dernier roi de l'Ancien Régime. Convoque les États généraux (1789), déclenchant la Révolution. Arrêté en 1792, guillotiné le 21 janvier 1793. Époux de Marie-Antoinette.", "url": "https://fr.wikipedia.org/wiki/Louis_XVI", "birth_text": "1754, Versailles", "death_text": "1793, Paris (guillotiné)"}, {"name": "Louis XVIII", "dynasty": "Bourbons", "birth_year": 1755, "death_year": 1824, "reign_start": 1814, "reign_end": 1824, "reign_duration": 10, "father": [{"name": "Louis de France (Dauphin)"}], "mother": [{"name": "Marie-Josèphe de Saxe"}], "spouses": [{"name": "Louise-Marie-Joséphine de Savoie"}], "children": [], "predecessor": [{"name": "Napoléon Ier"}], "successor": [{"name": "Charles X"}], "coronation": "Non couronné", "burial": "Basilique Saint-Denis", "summary": "Restaure la monarchie après Napoléon (Restauration). Octroie une Charte constitutionnelle instaurant une monarchie constitutionnelle. Frère de Louis XVI.", "url": "https://fr.wikipedia.org/wiki/Louis_XVIII", "birth_text": "1755, Versailles", "death_text": "1824, Paris"}, {"name": "Charles X", "dynasty": "Bourbons", "birth_year": 1757, "death_year": 1836, "reign_start": 1824, "reign_end": 1830, "reign_duration": 6, "father": [{"name": "Louis de France (Dauphin)"}], "mother": [{"name": "Marie-Josèphe de Saxe"}], "spouses": [{"name": "Marie-Thérèse de Savoie"}], "children": [{"name": "Louis-Antoine d'Artois"}, {"name": "Charles-Ferdinand d'Artois"}], "predecessor": [{"name": "Louis XVIII"}], "successor": [{"name": "Louis-Philippe Ier"}], "coronation": "Reims, 29 mai 1825", "burial": "Monastère de Kostanjevica (Slovénie)", "summary": "Tente de restaurer l'Ancien Régime. Ses ordonnances de juillet 1830 déclenchent les Trois Glorieuses, l'obligeant à abdiquer. Meurt en exil. Frère de Louis XVI et XVIII.", "url": "https://fr.wikipedia.org/wiki/Charles_X_(roi_de_France)", "birth_text": "1757, Versailles", "death_text": "1836, Goritz"}, {"name": "Louis-Philippe Ier", "dynasty": "Orléans", "birth_year": 1773, "death_year": 1850, "reign_start": 1830, "reign_end": 1848, "reign_duration": 18, "father": [{"name": "Philippe Égalité (duc d'Orléans)"}], "mother": [{"name": "Louise-Marie-Adélaïde de Bourbon-Penthièvre"}], "spouses": [{"name": "Marie-Amélie de Bourbon-Siciles"}], "children": [{"name": "Ferdinand-Philippe d'Orléans"}, {"name": "Louis d'Orléans"}, {"name": "Marie d'Orléans"}, {"name": "Louise d'Orléans"}, {"name": "Clémentine d'Orléans"}], "predecessor": [{"name": "Charles X"}], "successor": [{"name": "Napoléon III"}], "coronation": "Non couronné (roi des Français)", "burial": "Chapelle royale de Dreux", "summary": "Dernier roi de France (Monarchie de Juillet). Règne comme roi des Français et non de France. La révolution de 1848 le force à abdiquer, mettant fin définitivement à la monarchie.", "url": "https://fr.wikipedia.org/wiki/Louis-Philippe_Ier", "birth_text": "1773, Paris", "death_text": "1850, Claremont (Angleterre)"}, {"name": "Napoléon Ier", "dynasty": "Bonaparte", "birth_year": 1769, "death_year": 1821, "reign_start": 1804, "reign_end": 1814, "reign_duration": 10, "father": [{"name": "Carlo Buonaparte"}], "mother": [{"name": "Letizia Ramolino"}], "spouses": [{"name": "Joséphine de Beauharnais"}, {"name": "Marie-Louise d'Autriche"}], "children": [{"name": "Napoléon II (Roi de Rome)"}, {"name": "Charles Léon (illégitime)"}, {"name": "Alexandre Walewski (illégitime)"}], "predecessor": [{"name": "Directoire/Consulat"}], "successor": [{"name": "Louis XVIII"}], "coronation": "Notre-Dame de Paris, 2 décembre 1804", "burial": "Hôtel des Invalides, Paris", "summary": "Figure mondiale. De la Révolution à l'Empire. Réforme l'administration (Code civil, préfets, lycées), domine l'Europe dix ans. Vaincu à Waterloo (1815), exilé à Sainte-Hélène.", "url": "https://fr.wikipedia.org/wiki/Napol%C3%A9on_Ier", "birth_text": "1769, Ajaccio (Corse)", "death_text": "1821, Sainte-Hélène"}, {"name": "Napoléon III", "dynasty": "Bonaparte", "birth_year": 1808, "death_year": 1873, "reign_start": 1852, "reign_end": 1870, "reign_duration": 18, "father": [{"name": "Louis Bonaparte (roi de Hollande)"}], "mother": [{"name": "Hortense de Beauharnais"}], "spouses": [{"name": "Eugénie de Montijo"}], "children": [{"name": "Napoléon Eugène (Prince impérial)"}], "predecessor": [{"name": "Louis-Philippe Ier"}], "successor": [], "coronation": "Proclamé Empereur le 2 décembre 1852", "burial": "Abbaye de Farnborough (Angleterre)", "summary": "Neveu de Napoléon Ier, Second Empire (1852-1870). Transforme Paris (Haussmann), développe industrie et chemin de fer. La défaite de Sedan contre la Prusse (1870) met fin à l'Empire.", "url": "https://fr.wikipedia.org/wiki/Napol%C3%A9on_III", "birth_text": "1808, Paris", "death_text": "1873, Chislehurst (Angleterre)"}];
+
+const DYNASTY_COLORS = {
+  'Mérovingiens': '#c47a35',
+  'Carolingiens': '#3a6ea8',
+  'Capétiens': '#2e8b57',
+  'Valois': '#b84040',
+  'Bourbons': '#3a5fa8',
+  'Orléans': '#7a3aa8',
+  'Bonaparte': '#8b4a1e'
+};
+
+const DYNASTY_ORDER = ['Mérovingiens','Carolingiens','Capétiens','Valois','Bourbons','Orléans','Bonaparte'];
+
+// ─── NAVIGATION ───────────────────────────────────────────────────────────
+function showSection(id) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  event.target.classList.add('active');
+}
+
+// ─── KPI ──────────────────────────────────────────────────────────────────
+function buildKPI() {
+  const total = KINGS_DATA.length;
+  const avgReign = (KINGS_DATA.reduce((s,k) => s + (k.reign_duration||0), 0) / total).toFixed(1);
+  const dynastyCount = new Set(KINGS_DATA.map(k => k.dynasty)).size;
+  const totalYears = 1870 - 481;
+
+  const kpis = [
+    { val: total, label: 'Monarques' },
+    { val: dynastyCount, label: 'Dynasties' },
+    { val: avgReign + ' ans', label: 'Durée moy.' },
+    { val: totalYears, label: 'Années' }
+  ];
+
+  const bar = document.getElementById('kpi-bar');
+  bar.innerHTML = kpis.map(k =>
+    `<div class="kpi"><span class="kpi-val">${k.val}</span><span class="kpi-label">${k.label}</span></div>`
+  ).join('');
+}
+
+// ─── TOOLTIP ──────────────────────────────────────────────────────────────
+const tooltip = document.getElementById('tooltip');
+function showTooltip(e, name, info) {
+  document.getElementById('t-name').textContent = name;
+  document.getElementById('t-info').textContent = info;
+  tooltip.style.display = 'block';
+  moveTooltip(e);
+}
+function moveTooltip(e) {
+  tooltip.style.left = (e.clientX + 16) + 'px';
+  tooltip.style.top = (e.clientY - 10) + 'px';
+}
+function hideTooltip() { tooltip.style.display = 'none'; }
+
+// ─── BAR CHART: RÈGNES ────────────────────────────────────────────────────
+function buildBarReign() {
+  const data = KINGS_DATA.filter(k => k.reign_duration !== null)
+    .sort((a, b) => b.reign_duration - a.reign_duration)
+    .slice(0, 25);
+
+  const W = document.querySelector('#bar-reign').closest('.chart-box').offsetWidth - 40;
+  const H = 300;
+  const margin = { top: 10, right: 10, bottom: 80, left: 40 };
+  const iW = W - margin.left - margin.right;
+  const iH = H - margin.top - margin.bottom;
+
+  const svg = d3.select('#bar-reign')
+    .attr('width', W).attr('height', H);
+
+  const g = svg.append('g').attr('transform', `translate(${margin.left},${margin.top})`);
+
+  const x = d3.scaleBand().domain(data.map(d => d.name)).range([0, iW]).padding(0.2);
+  const y = d3.scaleLinear().domain([0, d3.max(data, d => d.reign_duration)]).range([iH, 0]);
+
+  g.append('g').attr('transform', `translate(0,${iH})`).call(d3.axisBottom(x).tickSize(0))
+    .selectAll('text').attr('transform', 'rotate(-45)').attr('text-anchor', 'end')
+    .style('fill', '#c9a84c').style('font-size', '9px').style('font-family', 'Cinzel');
+
+  g.append('g').call(d3.axisLeft(y).ticks(5).tickFormat(d => d + ' a'))
+    .selectAll('text').style('fill', '#8a6a1e').style('font-size', '10px');
+
+  g.selectAll('.domain, .tick line').style('stroke', '#3d2f1a');
+
+  g.selectAll('.bar').data(data).enter().append('rect')
+    .attr('class', 'bar')
+    .attr('x', d => x(d.name))
+    .attr('y', d => y(d.reign_duration))
+    .attr('width', x.bandwidth())
+    .attr('height', d => iH - y(d.reign_duration))
+    .attr('fill', d => DYNASTY_COLORS[d.dynasty] || '#c9a84c')
+    .attr('opacity', 0.85)
+    .style('cursor', 'pointer')
+    .on('mousemove', (e, d) => showTooltip(e, d.name, `${d.dynasty} · ${d.reign_duration} ans de règne`))
+    .on('mouseleave', hideTooltip)
+    .on('click', (e, d) => openModal(d));
+}
+
+// ─── PIE: DYNASTIES ───────────────────────────────────────────────────────
+function buildPieDynasty() {
+  const dynastyCounts = {};
+  KINGS_DATA.forEach(k => { dynastyCounts[k.dynasty] = (dynastyCounts[k.dynasty]||0) + 1; });
+  const data = Object.entries(dynastyCounts).map(([d,n]) => ({ dynasty: d, count: n }));
+
+  const W = document.querySelector('#pie-dynasty').closest('.chart-box').offsetWidth - 40;
+  const H = 300;
+  const R = Math.min(W, H) / 2 - 30;
+
+  const svg = d3.select('#pie-dynasty').attr('width', W).attr('height', H);
+  const g = svg.append('g').attr('transform', `translate(${W/2},${H/2})`);
+
+  const pie = d3.pie().value(d => d.count).sort(null);
+  const arc = d3.arc().innerRadius(R * 0.45).outerRadius(R);
+  const arcHover = d3.arc().innerRadius(R * 0.45).outerRadius(R + 8);
+
+  const arcs = g.selectAll('.arc').data(pie(data)).enter().append('g').attr('class', 'arc');
+
+  arcs.append('path')
+    .attr('d', arc)
+    .attr('fill', d => DYNASTY_COLORS[d.data.dynasty] || '#c9a84c')
+    .attr('stroke', '#0f0c06').attr('stroke-width', 2)
+    .style('cursor', 'pointer')
+    .on('mousemove', (e, d) => showTooltip(e, d.data.dynasty, `${d.data.count} roi${d.data.count > 1 ? 's' : ''}`))
+    .on('mouseleave', hideTooltip)
+    .on('mouseenter', function(e, d) { d3.select(this).attr('d', arcHover); })
+    .on('mouseleave', function(e, d) { d3.select(this).attr('d', arc); hideTooltip(); });
+
+  // Legend
+  const legend = svg.append('g').attr('transform', `translate(10,${H - data.length * 18 - 10})`);
+  data.forEach((d, i) => {
+    const row = legend.append('g').attr('transform', `translate(0,${i * 18})`);
+    row.append('rect').attr('width', 10).attr('height', 10).attr('fill', DYNASTY_COLORS[d.dynasty]).attr('y', 1);
+    row.append('text').attr('x', 14).attr('y', 10).text(d.dynasty)
+      .style('fill', '#c9a84c').style('font-size', '10px').style('font-family', 'Cinzel');
+  });
+}
+
+// ─── BAR: ÂGE AU RÈGNE ───────────────────────────────────────────────────
+function buildBarAge() {
+  const data = KINGS_DATA.filter(k => k.birth_year && k.reign_start)
+    .map(k => ({ ...k, ageReign: k.reign_start - k.birth_year }))
+    .filter(k => k.ageReign > 0 && k.ageReign < 70)
+    .sort((a,b) => a.ageReign - b.ageReign);
+
+  const W = document.querySelector('#bar-age').closest('.chart-box').offsetWidth - 40;
+  const H = 280;
+  const margin = { top: 10, right: 10, bottom: 80, left: 40 };
+  const iW = W - margin.left - margin.right;
+  const iH = H - margin.top - margin.bottom;
+
+  const svg = d3.select('#bar-age').attr('width', W).attr('height', H);
+  const g = svg.append('g').attr('transform', `translate(${margin.left},${margin.top})`);
+
+  const x = d3.scaleBand().domain(data.map(d => d.name)).range([0, iW]).padding(0.2);
+  const y = d3.scaleLinear().domain([0, 70]).range([iH, 0]);
+
+  g.append('g').attr('transform', `translate(0,${iH})`).call(d3.axisBottom(x).tickSize(0))
+    .selectAll('text').attr('transform', 'rotate(-45)').attr('text-anchor', 'end')
+    .style('fill', '#c9a84c').style('font-size', '9px').style('font-family', 'Cinzel');
+
+  g.append('g').call(d3.axisLeft(y).ticks(5).tickFormat(d => d + ' a'))
+    .selectAll('text').style('fill', '#8a6a1e').style('font-size', '10px');
+
+  g.selectAll('.domain, .tick line').style('stroke', '#3d2f1a');
+
+  // Reference line at 18
+  g.append('line').attr('x1', 0).attr('x2', iW).attr('y1', y(18)).attr('y2', y(18))
+    .attr('stroke', '#c9a84c').attr('stroke-dasharray', '4,3').attr('stroke-width', 1).attr('opacity', 0.5);
+
+  g.selectAll('.bar').data(data).enter().append('rect')
+    .attr('x', d => x(d.name)).attr('y', d => y(d.ageReign))
+    .attr('width', x.bandwidth()).attr('height', d => iH - y(d.ageReign))
+    .attr('fill', d => d.ageReign < 18 ? '#b84040' : DYNASTY_COLORS[d.dynasty])
+    .attr('opacity', 0.85)
+    .style('cursor', 'pointer')
+    .on('mousemove', (e, d) => showTooltip(e, d.name, `Accède au trône à ${d.ageReign} ans`))
+    .on('mouseleave', hideTooltip)
+    .on('click', (e, d) => openModal(d));
+}
+
+// ─── SCATTER: FAMILLE ─────────────────────────────────────────────────────
+function buildScatterFamily() {
+  const data = KINGS_DATA.map(k => ({
+    ...k,
+    nSpouses: (k.spouses || []).length,
+    nChildren: (k.children || []).length
+  }));
+
+  const W = document.querySelector('#scatter-family').closest('.chart-box').offsetWidth - 40;
+  const H = 280;
+  const margin = { top: 10, right: 20, bottom: 40, left: 40 };
+  const iW = W - margin.left - margin.right;
+  const iH = H - margin.top - margin.bottom;
+
+  const svg = d3.select('#scatter-family').attr('width', W).attr('height', H);
+  const g = svg.append('g').attr('transform', `translate(${margin.left},${margin.top})`);
+
+  const x = d3.scaleLinear().domain([0, d3.max(data, d => d.nSpouses) + 1]).range([0, iW]);
+  const y = d3.scaleLinear().domain([0, d3.max(data, d => d.nChildren) + 1]).range([iH, 0]);
+
+  g.append('g').attr('transform', `translate(0,${iH})`).call(d3.axisBottom(x).ticks(5))
+    .selectAll('text').style('fill', '#8a6a1e').style('font-size', '10px');
+  g.append('text').attr('x', iW/2).attr('y', iH + 35).attr('text-anchor', 'middle')
+    .style('fill', '#8a6a1e').style('font-size', '10px').text('Nombre d\'époux(ses)');
+
+  g.append('g').call(d3.axisLeft(y).ticks(5))
+    .selectAll('text').style('fill', '#8a6a1e').style('font-size', '10px');
+  g.append('text').attr('transform', 'rotate(-90)').attr('x', -iH/2).attr('y', -30)
+    .attr('text-anchor', 'middle').style('fill', '#8a6a1e').style('font-size', '10px').text('Nb enfants');
+
+  g.selectAll('.domain, .tick line').style('stroke', '#3d2f1a');
+
+  // Jitter for overlapping points
+  g.selectAll('.dot').data(data).enter().append('circle')
+    .attr('cx', d => x(d.nSpouses) + (Math.random() - 0.5) * 6)
+    .attr('cy', d => y(d.nChildren) + (Math.random() - 0.5) * 6)
+    .attr('r', 6)
+    .attr('fill', d => DYNASTY_COLORS[d.dynasty])
+    .attr('opacity', 0.8)
+    .attr('stroke', '#0f0c06').attr('stroke-width', 1)
+    .style('cursor', 'pointer')
+    .on('mousemove', (e, d) => showTooltip(e, d.name, `${d.nSpouses} époux · ${d.nChildren} enfants`))
+    .on('mouseleave', hideTooltip)
+    .on('click', (e, d) => openModal(d));
+}
+
+// ─── TIMELINE ─────────────────────────────────────────────────────────────
+function buildTimeline() {
+  const validKings = KINGS_DATA.filter(k => k.reign_start && k.reign_end);
+  const grouped = {};
+  DYNASTY_ORDER.forEach(d => { grouped[d] = []; });
+  validKings.forEach(k => {
+    if (grouped[k.dynasty]) grouped[k.dynasty].push(k);
+  });
+
+  const W = Math.max(1200, document.getElementById('timeline').offsetWidth - 60);
+  const rowH = 36;
+  const labelW = 130;
+  const margin = { top: 20, right: 30, bottom: 40, left: labelW };
+  const dynastiesWithKings = DYNASTY_ORDER.filter(d => grouped[d].length > 0);
+  const H = dynastiesWithKings.length * rowH + margin.top + margin.bottom + 20;
+
+  const svg = d3.select('#timeline-svg').attr('width', W).attr('height', H);
+  svg.selectAll('*').remove();
+
+  const g = svg.append('g').attr('transform', `translate(${margin.left},${margin.top})`);
+  const iW = W - margin.left - margin.right;
+
+  const x = d3.scaleLinear().domain([450, 1880]).range([0, iW]);
+
+  // Grid lines
+  x.ticks(14).forEach(tick => {
+    g.append('line').attr('x1', x(tick)).attr('x2', x(tick)).attr('y1', 0).attr('y2', H - margin.top - margin.bottom)
+      .attr('stroke', '#3d2f1a').attr('stroke-width', 1).attr('opacity', 0.4);
+  });
+
+  dynastiesWithKings.forEach((dynasty, di) => {
+    const yPos = di * rowH + rowH / 2;
+
+    // Dynasty label
+    svg.append('text').attr('x', labelW - 10).attr('y', margin.top + yPos + 5)
+      .attr('text-anchor', 'end').text(dynasty)
+      .style('fill', DYNASTY_COLORS[dynasty]).style('font-family', 'Cinzel').style('font-size', '11px');
+
+    // Row background
+    g.append('rect').attr('x', 0).attr('y', di * rowH).attr('width', iW).attr('height', rowH)
+      .attr('fill', di % 2 === 0 ? 'rgba(255,255,255,0.02)' : 'transparent');
+
+    grouped[dynasty].forEach(king => {
+      const start = x(king.reign_start);
+      const end = x(king.reign_end);
+      const bW = Math.max(end - start, 3);
+
+      const rect = g.append('rect')
+        .attr('x', start).attr('y', di * rowH + 6).attr('width', bW).attr('height', rowH - 12)
+        .attr('fill', DYNASTY_COLORS[dynasty]).attr('opacity', 0.8)
+        .attr('rx', 1).attr('stroke', '#0f0c06').attr('stroke-width', 0.5)
+        .style('cursor', 'pointer');
+
+      // Label inside if enough space
+      if (bW > 40) {
+        g.append('text').attr('x', start + bW / 2).attr('y', di * rowH + rowH/2 + 4)
+          .attr('text-anchor', 'middle').text(king.name.split(' ').slice(0, 2).join(' '))
+          .style('fill', '#fff').style('font-size', '9px').style('font-family', 'Cinzel')
+          .style('pointer-events', 'none');
+      }
+
+      rect.on('mousemove', (e) => showTooltip(e, king.name, `${king.dynasty} · ${king.reign_start}–${king.reign_end} (${king.reign_duration} ans)`))
+          .on('mouseleave', hideTooltip)
+          .on('click', () => openModal(king));
+    });
+  });
+
+  // X axis
+  const xAxis = g.append('g').attr('transform', `translate(0,${dynastiesWithKings.length * rowH + 10})`);
+  xAxis.call(d3.axisBottom(x).ticks(14).tickFormat(d => d)).selectAll('text')
+    .style('fill', '#8a6a1e').style('font-size', '10px').style('font-family', 'Cinzel');
+  xAxis.select('.domain').style('stroke', '#3d2f1a');
+  xAxis.selectAll('.tick line').style('stroke', '#3d2f1a');
+}
+
+// ─── DYNASTY DURATION BAR ──────────────────────────────────────────────────
+function buildDynastyDur() {
+  const dynastyData = {};
+  DYNASTY_ORDER.forEach(d => { dynastyData[d] = { total: 0, count: 0 }; });
+  KINGS_DATA.forEach(k => {
+    if (!dynastyData[k.dynasty]) return;
+    dynastyData[k.dynasty].total += k.reign_duration || 0;
+    dynastyData[k.dynasty].count++;
+  });
+  const data = DYNASTY_ORDER.filter(d => dynastyData[d].count > 0)
+    .map(d => ({ dynasty: d, total: dynastyData[d].total, count: dynastyData[d].count }));
+
+  const W = document.querySelector('#bar-dynasty-dur').closest('.chart-box').offsetWidth - 40;
+  const H = 260;
+  const margin = { top: 10, right: 10, bottom: 80, left: 50 };
+  const iW = W - margin.left - margin.right;
+  const iH = H - margin.top - margin.bottom;
+
+  const svg = d3.select('#bar-dynasty-dur').attr('width', W).attr('height', H);
+  const g = svg.append('g').attr('transform', `translate(${margin.left},${margin.top})`);
+
+  const x = d3.scaleBand().domain(data.map(d => d.dynasty)).range([0, iW]).padding(0.25);
+  const y = d3.scaleLinear().domain([0, d3.max(data, d => d.total)]).range([iH, 0]);
+
+  g.append('g').attr('transform', `translate(0,${iH})`).call(d3.axisBottom(x).tickSize(0))
+    .selectAll('text').attr('transform', 'rotate(-30)').attr('text-anchor', 'end')
+    .style('fill', '#c9a84c').style('font-size', '10px').style('font-family', 'Cinzel');
+
+  g.append('g').call(d3.axisLeft(y).ticks(5).tickFormat(d => d + ' a'))
+    .selectAll('text').style('fill', '#8a6a1e').style('font-size', '10px');
+  g.selectAll('.domain, .tick line').style('stroke', '#3d2f1a');
+
+  g.selectAll('.bar').data(data).enter().append('rect')
+    .attr('x', d => x(d.dynasty)).attr('y', d => y(d.total))
+    .attr('width', x.bandwidth()).attr('height', d => iH - y(d.total))
+    .attr('fill', d => DYNASTY_COLORS[d.dynasty]).attr('opacity', 0.85)
+    .on('mousemove', (e, d) => showTooltip(e, d.dynasty, `${d.total} ans de règne total · ${d.count} rois`))
+    .on('mouseleave', hideTooltip);
+
+  g.selectAll('.label').data(data).enter().append('text')
+    .attr('x', d => x(d.dynasty) + x.bandwidth()/2).attr('y', d => y(d.total) - 5)
+    .attr('text-anchor', 'middle').text(d => d.total)
+    .style('fill', '#c9a84c').style('font-size', '10px').style('font-family', 'Cinzel');
+}
+
+function buildDynastyAvg() {
+  const dynastyData = {};
+  DYNASTY_ORDER.forEach(d => { dynastyData[d] = { sum: 0, count: 0 }; });
+  KINGS_DATA.forEach(k => {
+    if (!dynastyData[k.dynasty] || !k.reign_duration) return;
+    dynastyData[k.dynasty].sum += k.reign_duration;
+    dynastyData[k.dynasty].count++;
+  });
+  const data = DYNASTY_ORDER.filter(d => dynastyData[d].count > 0)
+    .map(d => ({ dynasty: d, avg: Math.round(dynastyData[d].sum / dynastyData[d].count), count: dynastyData[d].count }));
+
+  const W = document.querySelector('#bar-dynasty-avg').closest('.chart-box').offsetWidth - 40;
+  const H = 260;
+  const margin = { top: 10, right: 10, bottom: 80, left: 40 };
+  const iW = W - margin.left - margin.right;
+  const iH = H - margin.top - margin.bottom;
+
+  const svg = d3.select('#bar-dynasty-avg').attr('width', W).attr('height', H);
+  const g = svg.append('g').attr('transform', `translate(${margin.left},${margin.top})`);
+
+  const x = d3.scaleBand().domain(data.map(d => d.dynasty)).range([0, iW]).padding(0.25);
+  const y = d3.scaleLinear().domain([0, d3.max(data, d => d.avg) + 5]).range([iH, 0]);
+
+  g.append('g').attr('transform', `translate(0,${iH})`).call(d3.axisBottom(x).tickSize(0))
+    .selectAll('text').attr('transform', 'rotate(-30)').attr('text-anchor', 'end')
+    .style('fill', '#c9a84c').style('font-size', '10px').style('font-family', 'Cinzel');
+
+  g.append('g').call(d3.axisLeft(y).ticks(5).tickFormat(d => d + ' a'))
+    .selectAll('text').style('fill', '#8a6a1e').style('font-size', '10px');
+  g.selectAll('.domain, .tick line').style('stroke', '#3d2f1a');
+
+  g.selectAll('.bar').data(data).enter().append('rect')
+    .attr('x', d => x(d.dynasty)).attr('y', d => y(d.avg))
+    .attr('width', x.bandwidth()).attr('height', d => iH - y(d.avg))
+    .attr('fill', d => DYNASTY_COLORS[d.dynasty]).attr('opacity', 0.85)
+    .on('mousemove', (e, d) => showTooltip(e, d.dynasty, `Moyenne : ${d.avg} ans · ${d.count} rois`))
+    .on('mouseleave', hideTooltip);
+}
+
+// ─── DYNASTY TIMELINE ─────────────────────────────────────────────────────
+function buildDynastyTimeline() {
+  const dynastyRanges = {};
+  DYNASTY_ORDER.forEach(d => { dynastyRanges[d] = { start: Infinity, end: -Infinity }; });
+  KINGS_DATA.forEach(k => {
+    if (!dynastyRanges[k.dynasty] || !k.reign_start || !k.reign_end) return;
+    dynastyRanges[k.dynasty].start = Math.min(dynastyRanges[k.dynasty].start, k.reign_start);
+    dynastyRanges[k.dynasty].end = Math.max(dynastyRanges[k.dynasty].end, k.reign_end);
+  });
+  const data = DYNASTY_ORDER.filter(d => dynastyRanges[d].start !== Infinity)
+    .map(d => ({ dynasty: d, start: dynastyRanges[d].start, end: dynastyRanges[d].end }));
+
+  const W = document.querySelector('#dynasty-timeline').closest('.chart-box').offsetWidth - 40;
+  const H = 180;
+  const margin = { top: 20, right: 20, bottom: 30, left: 110 };
+  const iW = W - margin.left - margin.right;
+  const iH = H - margin.top - margin.bottom;
+
+  const svg = d3.select('#dynasty-timeline').attr('width', W).attr('height', H);
+  const g = svg.append('g').attr('transform', `translate(${margin.left},${margin.top})`);
+
+  const x = d3.scaleLinear().domain([450, 1880]).range([0, iW]);
+  const y = d3.scaleBand().domain(data.map(d => d.dynasty)).range([0, iH]).padding(0.3);
+
+  data.forEach(d => {
+    g.append('rect').attr('x', x(d.start)).attr('y', y(d.dynasty))
+      .attr('width', x(d.end) - x(d.start)).attr('height', y.bandwidth())
+      .attr('fill', DYNASTY_COLORS[d.dynasty]).attr('opacity', 0.85).attr('rx', 1);
+
+    g.append('text').attr('x', x(d.start) + (x(d.end) - x(d.start)) / 2)
+      .attr('y', y(d.dynasty) + y.bandwidth() / 2 + 4).attr('text-anchor', 'middle')
+      .text(`${d.start}–${d.end}`).style('fill', '#fff').style('font-size', '9px').style('font-family', 'Cinzel');
+  });
+
+  g.append('g').call(d3.axisLeft(y).tickSize(0))
+    .selectAll('text').style('fill', '#c9a84c').style('font-size', '10px').style('font-family', 'Cinzel');
+
+  g.append('g').attr('transform', `translate(0,${iH})`).call(d3.axisBottom(x).ticks(10))
+    .selectAll('text').style('fill', '#8a6a1e').style('font-size', '9px');
+
+  g.selectAll('.domain, .tick line').style('stroke', '#3d2f1a');
+}
+
+// ─── TABLES ───────────────────────────────────────────────────────────────
+function buildTables() {
+  // Long reigns
+  const long = [...KINGS_DATA].filter(k => k.reign_duration).sort((a,b) => b.reign_duration - a.reign_duration).slice(0, 10);
+  buildTable('table-long', long, ['Rang', 'Roi', 'Dynastie', 'Durée'], k => [null, k.name, k.dynasty, k.reign_duration + ' ans']);
+
+  // Short reigns
+  const short = [...KINGS_DATA].filter(k => k.reign_duration !== null && k.reign_duration >= 0).sort((a,b) => a.reign_duration - b.reign_duration).slice(0, 10);
+  buildTable('table-short', short, ['Rang', 'Roi', 'Dynastie', 'Durée'], k => [null, k.name, k.dynasty, k.reign_duration === 0 ? '5 jours' : k.reign_duration + ' ans']);
+
+  // Most children
+  const children = [...KINGS_DATA].filter(k => k.children && k.children.length).sort((a,b) => b.children.length - a.children.length).slice(0, 10);
+  buildTable('table-children', children, ['Rang', 'Roi', 'Enfants'], k => [null, k.name, k.children.length]);
+
+  // Most spouses
+  const spouses = [...KINGS_DATA].filter(k => k.spouses && k.spouses.length).sort((a,b) => b.spouses.length - a.spouses.length).slice(0, 10);
+  buildTable('table-spouses', spouses, ['Rang', 'Roi', 'Époux/ses'], k => [null, k.name, k.spouses.length]);
+}
+
+function buildTable(id, data, headers, rowFn) {
+  const el = document.getElementById(id);
+  el.innerHTML = `<thead><tr>${headers.map(h => `<th>${h}</th>`).join('')}</tr></thead>`;
+  const tbody = document.createElement('tbody');
+  data.forEach((d, i) => {
+    const tr = document.createElement('tr');
+    tr.style.cursor = 'pointer';
+    tr.addEventListener('click', () => openModal(d));
+    const vals = rowFn(d);
+    vals.forEach((v, j) => {
+      const td = document.createElement('td');
+      if (j === 0) { td.innerHTML = `<span class="rank-num">${i + 1}</span>`; td.style.color = 'var(--gold)'; }
+      else { td.textContent = v; }
+      if (j === 2 && headers[2] === 'Dynastie') td.style.color = DYNASTY_COLORS[v] || 'inherit';
+      tr.appendChild(td);
+    });
+    tbody.appendChild(tr);
+  });
+  el.appendChild(tbody);
+}
+
+// ─── FICHES ───────────────────────────────────────────────────────────────
+let activeDynastyFilter = 'all';
+let searchTerm = '';
+
+function buildFiches() {
+  // Dynasty pills
+  const pills = document.getElementById('dynasty-pills');
+  pills.innerHTML = `<button class="pill active" onclick="setDynastyFilter('all',this)">Toutes</button>`;
+  DYNASTY_ORDER.forEach(d => {
+    const count = KINGS_DATA.filter(k => k.dynasty === d).length;
+    if (count > 0) {
+      pills.innerHTML += `<button class="pill" onclick="setDynastyFilter('${d}',this)" style="--pill-color:${DYNASTY_COLORS[d]}">${d} (${count})</button>`;
+    }
+  });
+  renderKings();
+}
+
+function setDynastyFilter(d, btn) {
+  activeDynastyFilter = d;
+  document.querySelectorAll('.filter-pills .pill').forEach(p => p.classList.remove('active'));
+  btn.classList.add('active');
+  renderKings();
+}
+
+function filterKings() {
+  searchTerm = document.getElementById('search-input').value.toLowerCase();
+  renderKings();
+}
+
+function renderKings() {
+  const grid = document.getElementById('kings-grid');
+  let kings = KINGS_DATA.filter(k =>
+    (activeDynastyFilter === 'all' || k.dynasty === activeDynastyFilter) &&
+    (searchTerm === '' || k.name.toLowerCase().includes(searchTerm))
+  );
+
+  grid.innerHTML = kings.map(k => {
+    const dColor = DYNASTY_COLORS[k.dynasty] || '#c9a84c';
+    const reignStr = k.reign_start ? `${k.reign_start}–${k.reign_end || '?'}` : 'Dates inconnues';
+    return `
+      <div class="king-card" style="--dynasty-color:${dColor}" onclick="openModal(${JSON.stringify(k).replace(/"/g,'&quot;')})">
+        <div class="king-name">${k.name}</div>
+        <div class="king-dynasty">${k.dynasty}</div>
+        <div class="king-dates">
+          ${k.birth_year ? `Né en ${k.birth_year}` : 'Naissance ?'} · ${k.death_year ? `† ${k.death_year}` : ''}
+        </div>
+        <div class="king-reign">Règne : ${reignStr} ${k.reign_duration ? `(${k.reign_duration} ans)` : ''}</div>
+      </div>`;
+  }).join('');
+}
+
+// ─── MODAL ────────────────────────────────────────────────────────────────
+function openModal(king) {
+  if (typeof king === 'string') king = JSON.parse(king);
+  document.getElementById('m-name').textContent = king.name;
+  document.getElementById('m-dynasty').textContent = `⚜ ${king.dynasty}`;
+  document.getElementById('m-summary').textContent = king.summary || '';
+
+  const dColor = DYNASTY_COLORS[king.dynasty] || 'var(--gold)';
+  document.getElementById('m-dynasty').style.color = dColor;
+
+  const facts = [
+    { label: 'Naissance', val: king.birth_year ? `${king.birth_year}${king.birth_text ? ` · ${king.birth_text.replace(/\d+/,'').trim()}` : ''}` : 'Inconnue' },
+    { label: 'Décès', val: king.death_year ? `${king.death_year}` : 'Inconnu' },
+    { label: 'Règne', val: king.reign_start ? `${king.reign_start}–${king.reign_end || '?'}` : 'Inconnu' },
+    { label: 'Durée règne', val: king.reign_duration !== null ? (king.reign_duration === 0 ? '5 jours' : `${king.reign_duration} ans`) : 'Inconnue' },
+    { label: 'Couronnement', val: king.coronation || 'Non documenté' },
+    { label: 'Sépulture', val: king.burial || 'Non documentée' },
+  ];
+
+  document.getElementById('m-grid').innerHTML = facts.map(f =>
+    `<div class="modal-fact"><div class="modal-fact-label">${f.label}</div><div class="modal-fact-val">${f.val}</div></div>`
+  ).join('');
+
+  const familySections = [
+    { label: 'Père', persons: king.father },
+    { label: 'Mère', persons: king.mother },
+    { label: 'Époux / Épouses', persons: king.spouses },
+    { label: 'Enfants', persons: king.children },
+    { label: 'Prédécesseur', persons: king.predecessor },
+    { label: 'Successeur', persons: king.successor },
+  ];
+
+  document.getElementById('m-family').innerHTML = familySections
+    .filter(s => s.persons && s.persons.length > 0)
+    .map(s => `
+      <div class="family-section">
+        <div class="family-label">${s.label}</div>
+        <div class="family-persons">
+          ${s.persons.map(p => `<span class="person-tag">${p.name}</span>`).join('')}
+        </div>
+      </div>
+    `).join('');
+
+  document.getElementById('modal-overlay').classList.add('open');
+}
+
+function closeModal(e) {
+  if (e.target === document.getElementById('modal-overlay')) closeModalDirect();
+}
+function closeModalDirect() {
+  document.getElementById('modal-overlay').classList.remove('open');
+}
+
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModalDirect(); });
+
+// ─── INIT ─────────────────────────────────────────────────────────────────
+window.addEventListener('load', () => {
+  buildKPI();
+  buildBarReign();
+  buildPieDynasty();
+  buildBarAge();
+  buildScatterFamily();
+  buildTimeline();
+  buildDynastyDur();
+  buildDynastyAvg();
+  buildDynastyTimeline();
+  buildTables();
+  buildFiches();
+});
+
+// Rebuild timeline on resize
+window.addEventListener('resize', () => {
+  buildTimeline();
+  buildBarReign();
+  buildBarAge();
+  buildScatterFamily();
+  buildDynastyDur();
+  buildDynastyAvg();
+  buildDynastyTimeline();
+});
+</script>
+</body>
+</html>
