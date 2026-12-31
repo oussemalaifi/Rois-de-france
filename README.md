@@ -1,38 +1,38 @@
-# Monarchies françaises
+# French monarchies
 
-Quarante-cinq monarques, de Clovis à Napoléon III, extraits de Wikipédia et explorés dans un tableau de bord D3.js.
+Forty-five monarchs, from Clovis to Napoleon III, extracted from Wikipedia and explored in a D3.js dashboard. The interface is in French.
 
-![Tableau de bord des monarchies françaises](docs/apercu.png)
+![Dashboard of the French monarchies](docs/apercu.png)
 
-## En bref
+## At a glance
 
-- **Collecte** : un scraper Python lit l'infobox de chaque page (règne, parents, conjoints, enfants, sacre, sépulture)
-- **Données** : 45 monarques, 7 dynasties, de 481 à 1870, au format JSON
-- **Restitution** : un seul fichier HTML, données incluses, sans framework
+- **Collection**: a Python scraper reads the infobox of each page (reign, parents, spouses, children, coronation, burial)
+- **Data**: 45 monarchs and 7 dynasties, from 481 to 1870, stored as JSON
+- **Dashboard**: a single HTML file with the data included and no framework
 
-## Les cinq vues
+## The five views
 
-| Vue | Contenu |
+| View | Content |
 |---|---|
-| Vue d'ensemble | Durée des règnes, répartition par dynastie |
-| Chronologie | Frise de 481 à 1870 |
-| Dynasties | Durée totale et moyenne, succession |
-| Statistiques | Règnes les plus longs et les plus courts, enfants, mariages |
-| Fiches rois | Recherche, filtre par dynastie, fiche détaillée |
+| Overview | Length of reigns, breakdown by dynasty |
+| Timeline | From 481 to 1870 |
+| Dynasties | Total and average length, succession |
+| Statistics | Longest and shortest reigns, children, marriages |
+| Monarchs | Search, filter by dynasty, detailed profile |
 
-## Choix techniques
+## Technical choices
 
-- Les libellés des infobox varient d'une page à l'autre : chaque champ accepte plusieurs intitulés
-- Les notes `[1]` et les espaces multiples sont nettoyés à l'extraction
-- Une pause de 0,4 s sépare les requêtes pour ménager les serveurs de Wikipédia
+- Infobox labels vary from page to page, so each field accepts several wordings
+- `[1]` notes and repeated spaces are cleaned during extraction
+- A 0.4 s pause between requests goes easy on Wikipedia's servers
 
-## Lancer le projet
+## Run it
 
-Ouvrir `dashboard_final.html` dans un navigateur. Pour refaire la collecte :
+Open `dashboard_final.html` in a browser. To collect the data again:
 
 ```bash
 pip install requests beautifulsoup4 lxml
 python scraper.py
 ```
 
-**Stack** : Python, BeautifulSoup, D3.js, HTML/CSS
+**Stack**: Python, BeautifulSoup, D3.js, HTML/CSS
